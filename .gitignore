@@ -1,0 +1,29 @@
+# Build
+build/
+cmake-build-*/
+
+# Models (large binaries)
+models/*.onnx
+models/*.pt
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Compiled
+*.o
+*.so
+*.a
+*.exe
+
+# Python
+__pycache__/
+*.pyc
+ClearSight-Vision-Engine-venv/
+
+# OS
+.DS_Store
+Thumbs.db

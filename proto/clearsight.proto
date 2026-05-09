@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package clearsight;
+
+// ============================================================================
+// ClearSight Vision Service
+//
+// Exposes real-time object detection results from a dual-model pipeline
+// (image restoration + YOLOv8) over gRPC. Designed for integration with
+// downstream UAV/robotics systems operating in adversarial weather.
+// ============================================================================
+
+service VisionService {
+  // Unary RPC: submit a single encoded frame, receive detections.
+  rpc DetectFrame (FrameRequest) returns (DetectionResponse);
+
+  // Server-streaming RPC: subscribe to a live detection feed from a
+  // video source.  The server pushes one DetectionResponse per captured frame
+  // until the client cancels or the source is exhausted.
+  rpc StreamDetections (StreamRequest) returns (stream DetectionResponse);
+}
+
+// ---- Request messages -------------------------------------------------------
+
+// Payload for the unary DetectFrame RPC.
+message FrameRequest {
+  bytes image_data = 1;          // JPEG- or PNG-encoded image bytes
+  int32 width      = 2;          // Original image width  (pixels)
+  int32 height     = 3;          // Original image height (pixels)
+}
+
+// Configuration for the streaming DetectFrame RPC.
+message StreamRequest {
+  string source                = 1;  // Camera device path ("/dev/video0") or file
+  bool   enable_restoration    = 2;  // Toggle the restoration pre-stage
+  float  confidence_threshold  = 3;  // Min detection confidence (default 0.45)
+  float  nms_threshold         = 4;  // IoU threshold for NMS    (default 0.50)
+}
+
+// ---- Detection primitives ---------------------------------------------------
+
+message BoundingBox {
+  float x      = 1;   // Top-left corner x (pixels, original scale)
+  float y      = 2;   // Top-left corner y
+  float width  = 3;   // Box width
+  float height = 4;   // Box height
+}
+
+message Detection {
+  int32       class_id   = 1;
+  string      class_name = 2;
+  float       confidence = 3;
+  BoundingBox bbox       = 4;
+}
+
+// ---- Response ---------------------------------------------------------------
+
+message DetectionResponse {
+  int64              frame_id           = 1;  // Monotonic frame counter
+  int64              timestamp_ms       = 2;  // Epoch milliseconds
+  repeated Detection detections         = 3;
+  float              inference_time_ms  = 4;  // Detection model latency
+  float              restoration_time_ms = 5; // Restoration model latency (0 if skipped)
+}
